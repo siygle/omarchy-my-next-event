@@ -49,7 +49,7 @@ Item {
   property var _queue: []
   property bool _busyRunner: false
 
-  readonly property string cliPath: String(Qt.resolvedUrl("bin/mne-cli")).replace(/^file:\/\//, "")
+  readonly property string cliPath: String(Qt.resolvedUrl("bin/mne-cli.mjs")).replace(/^file:\/\//, "")
   readonly property int nowSec: Math.floor(nowMs / 1000)
   readonly property bool hasEnabledSources: {
     var list = ctl.sources || []
@@ -115,7 +115,7 @@ Item {
   }
 
   function loadStatus() {
-    ctl._enqueue(["python3", ctl.cliPath, "status"], null, function(ok, data, err) {
+    ctl._enqueue(["node", ctl.cliPath, "status"], null, function(ok, data, err) {
       if (ok && data && data.ok) {
         ctl._applyPayload(data)
         if (!ctl.demoMode && ctl.hasEnabledSources && ctl.events.length === 0) ctl.sync(false)
@@ -130,8 +130,8 @@ Item {
     ctl.syncing = true
     ctl.lastError = ""
     var argv = useDemo
-      ? ["python3", ctl.cliPath, "sync", "--demo"]
-      : ["python3", ctl.cliPath, "sync"]
+      ? ["node", ctl.cliPath, "sync", "--demo"]
+      : ["node", ctl.cliPath, "sync"]
     ctl._enqueue(argv, null, function(ok, data, err) {
       ctl.syncing = false
       if (ok && data && data.ok) {
@@ -151,7 +151,7 @@ Item {
   }
 
   function saveConfigPatch(patch, triggerSync) {
-    ctl._enqueue(["python3", ctl.cliPath, "config-save"], patch, function(ok, data, err) {
+    ctl._enqueue(["node", ctl.cliPath, "config-save"], patch, function(ok, data, err) {
       if (ok && data && data.ok) {
         ctl._applyPayload(data)
         if (triggerSync) ctl.sync(false)
@@ -163,7 +163,7 @@ Item {
   }
 
   function upsertSource(sourceObj) {
-    ctl._enqueue(["python3", ctl.cliPath, "source-upsert"], sourceObj, function(ok, data, err) {
+    ctl._enqueue(["node", ctl.cliPath, "source-upsert"], sourceObj, function(ok, data, err) {
       if (ok && data && data.ok) {
         ctl._applyPayload(data)
         ctl.demoMode = false
@@ -175,7 +175,7 @@ Item {
   }
 
   function deleteSource(sourceId) {
-    ctl._enqueue(["python3", ctl.cliPath, "source-delete", String(sourceId)], null, function(ok, data, err) {
+    ctl._enqueue(["node", ctl.cliPath, "source-delete", String(sourceId)], null, function(ok, data, err) {
       if (ok && data && data.ok) {
         ctl._applyPayload(data)
         ctl.sync(false)
@@ -186,7 +186,7 @@ Item {
   }
 
   function upsertRule(ruleObj) {
-    ctl._enqueue(["python3", ctl.cliPath, "rule-upsert"], ruleObj, function(ok, data, err) {
+    ctl._enqueue(["node", ctl.cliPath, "rule-upsert"], ruleObj, function(ok, data, err) {
       if (ok && data && data.ok) {
         ctl._applyPayload(data)
         if (ctl.demoMode) ctl.sync(true)
@@ -198,7 +198,7 @@ Item {
   }
 
   function deleteRule(ruleId) {
-    ctl._enqueue(["python3", ctl.cliPath, "rule-delete", String(ruleId)], null, function(ok, data, err) {
+    ctl._enqueue(["node", ctl.cliPath, "rule-delete", String(ruleId)], null, function(ok, data, err) {
       if (ok && data && data.ok) {
         ctl._applyPayload(data)
         if (ctl.demoMode) ctl.sync(true)
@@ -214,13 +214,13 @@ Item {
     ctl.authInProgress = true
     ctl.authSourceId = String(sourceId)
     ctl.lastError = ""
-    authProc.command = ["python3", ctl.cliPath, "auth", String(sourceId)]
+    authProc.command = ["node", ctl.cliPath, "auth", String(sourceId)]
     authProc.running = true
   }
 
   function runAction(eventObj, actionObj) {
     if (!eventObj || !actionObj) return
-    ctl._enqueue(["python3", ctl.cliPath, "run-action"], { event: eventObj, action: actionObj }, function(ok, data, err) {
+    ctl._enqueue(["node", ctl.cliPath, "run-action"], { event: eventObj, action: actionObj }, function(ok, data, err) {
       if (ok && data && data.ok) {
         ctl.statusBanner = String(actionObj.label || "Done")
         bannerTimer.restart()
@@ -292,7 +292,7 @@ Item {
       if (cliProc.running) return
       Qt.callLater(function() {
         if (ctl._busyRunner && !cliProc.sawStart && !cliProc.ended) {
-          ctl._finishCli(127, "", "Failed to start python3 backend")
+          ctl._finishCli(127, "", "Failed to start node backend")
         }
       })
     }

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.siygle.my-next-event",
+  "name": "My Next Event",
+  "version": "1.0.0",
+  "author": "siygle",
+  "license": "MIT",
+  "description": "Shows your next calendar event from Google Calendar, Microsoft Outlook, Apple iCloud/CalDAV, or ICS feeds with smart meeting/note actions and custom user rules.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "My Next Event",
+    "description": "Next calendar event with vendor sync and custom event actions",
+    "category": "Productivity",
+    "allowMultiple": false,
+    "defaultSection": "center"
+  }
+}

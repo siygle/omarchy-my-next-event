@@ -34,14 +34,72 @@ MS_TOKEN_TMPL = "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token"
 MS_SCOPE = "offline_access Calendars.Read"
 
 
-def _ensure_https_url(raw_url: str) -> str:
+def _decode_google_cid(raw_cid: str) -> str:
+    cid = urllib.parse.unquote(raw_cid.strip())
+    if not cid:
+        return ""
+    if "@" in cid:
+        return cid
+    # Google subscribe links (?cid=...) base64-encode the calendar ID (often without '=' padding).
+    padded = cid + "=" * ((4 - len(cid) % 4) % 4)
+    for decoder in (base64.urlsafe_b64decode, base64.b64decode):
+        try:
+            decoded = decoder(padded.encode("ascii")).decode("utf-8").strip()
+            if "@" in decoded and not any(ord(ch) < 32 for ch in decoded):
+                return decoded
+        except Exception:
+            continue
+    return cid
+
+
+def normalize_share_url(raw_url: str) -> tuple[str, bool]:
+    """Normalize calendar share/subscribe links into an HTTPS ICS URL.
+
+    Returns (https_url, converted_from_web_share_link).
+    Supports:
+      - webcal:// and webcals://
+      - Google Calendar subscribe links (?cid=...) and embed/public links (/calendar/embed?src=...)
+      - Outlook / Office 365 published HTML links (.../calendar.html -> .../calendar.ics)
+      - Direct HTTPS .ics feeds
+    """
     u = raw_url.strip()
-    if u.lower().startswith("webcal://"):
+    if u.lower().startswith("webcals://"):
+        u = "https://" + u[10:]
+    elif u.lower().startswith("webcal://"):
         u = "https://" + u[9:]
+
     parsed = urllib.parse.urlparse(u)
     if parsed.scheme.lower() != "https" or not parsed.netloc:
-        raise ValueError("Remote calendar URL must use https:// (or webcal://)")
-    return u
+        raise ValueError("Remote calendar URL must use https://, webcal://, or webcals://")
+
+    host = parsed.netloc.lower()
+    qs = urllib.parse.parse_qs(parsed.query)
+
+    # Google Calendar web share / subscribe / embed links
+    if host in ("calendar.google.com", "www.google.com") and "/calendar/" in parsed.path:
+        if "/ical/" in parsed.path:
+            return u, False
+        cal_id = ""
+        if "cid" in qs and qs["cid"]:
+            cal_id = _decode_google_cid(qs["cid"][0])
+        elif "src" in qs and qs["src"]:
+            cal_id = urllib.parse.unquote(qs["src"][0].strip())
+        if cal_id:
+            encoded_id = urllib.parse.quote(cal_id, safe="")
+            return f"https://calendar.google.com/calendar/ical/{encoded_id}/public/basic.ics", True
+
+    # Outlook / Office 365 published calendar HTML link -> .ics
+    if ("outlook.live.com" in host or "outlook.office365.com" in host or "outlook.office.com" in host):
+        if "/calendar/" in parsed.path.lower() and parsed.path.lower().endswith(".html"):
+            new_path = parsed.path[:-5] + ".ics"
+            return urllib.parse.urlunparse(parsed._replace(path=new_path)), True
+
+    return u, False
+
+
+def _ensure_https_url(raw_url: str) -> str:
+    url, _ = normalize_share_url(raw_url)
+    return url
 
 
 def _http_request(
@@ -548,9 +606,23 @@ def fetch_caldav(source: dict[str, Any], win_start: datetime, win_end: datetime)
 # ---------------------------------------------------------------------------
 
 def fetch_ics_url(source: dict[str, Any], win_start: datetime, win_end: datetime) -> list[dict[str, Any]]:
-    url = _ensure_https_url(str(source.get("url") or ""))
-    _, _, body = _http_request(url)
+    url, from_share = normalize_share_url(str(source.get("url") or ""))
+    try:
+        _, _, body = _http_request(url)
+    except RuntimeError as exc:
+        msg = str(exc)
+        if from_share and ("HTTP 404" in msg or "HTTP 403" in msg):
+            raise RuntimeError(
+                "Calendar share link is private (not publicly readable). "
+                "Enable public access, paste Google's Secret iCal URL, or connect via OAuth."
+            ) from exc
+        raise
     text = body.decode("utf-8", errors="replace")
+    if "BEGIN:VCALENDAR" not in text:
+        raise RuntimeError(
+            "Link did not return an iCalendar (.ics) feed. "
+            "Check that the shared calendar is public or use its iCal / webcal URL."
+        )
     return parse_ics_events(text, win_start, win_end, source)
 
 

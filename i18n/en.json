@@ -45,7 +45,7 @@
   "calendars.clientIdPlaceholder": "OAuth Client ID",
   "calendars.appPasswordPlaceholder": "App-specific password (stored privately, 0600)",
   "calendars.clientSecretOptional": "Client Secret (optional for PKCE)",
-  "calendars.hintIcs": "Paste an HTTPS or webcal ICS address from Google, Outlook, or Apple.",
+  "calendars.hintIcs": "Paste any Google subscribe/share link (?cid=..., embed?src=..., iCal URL), Outlook publish link (.ics/.html), or Apple webcal:// link.",
   "calendars.hintIcloud": "Use your Apple ID email and an app-specific password from account.apple.com.",
   "calendars.hintOauth": "Save the source, then click Auth to sign in via your browser.",
   "calendars.hintLocal": "Absolute path to a local .ics file (e.g. synced by vdirsyncer).",

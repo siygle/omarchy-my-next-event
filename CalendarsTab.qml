@@ -21,7 +21,7 @@ Column {
   spacing: Style.space(16)
 
   readonly property var providerOptions: [
-    { id: "ics_url", label: "ICS URL", icon: Model.ICONS.calendar },
+    { id: "ics_url", label: "Link / ICS", icon: Model.ICONS.calendar },
     { id: "google_oauth", label: "Google", icon: Model.ICONS.google },
     { id: "microsoft_oauth", label: "Outlook", icon: Model.ICONS.microsoft },
     { id: "icloud_caldav", label: "iCloud", icon: Model.ICONS.apple },
@@ -130,7 +130,7 @@ Column {
       font.pixelSize: Style.space(14)
       placeholderText: root.draftProvider === "ics_file"
         ? "/path/to/calendar.ics"
-        : (root.draftProvider === "ics_url" ? "https://... (Google / Outlook / Apple ICS)" : "https://caldav.icloud.com/")
+        : (root.draftProvider === "ics_url" ? "https://... (Google subscribe / embed, Outlook, iCloud webcal, .ics)" : "https://caldav.icloud.com/")
     }
 
     Ui.TextField {

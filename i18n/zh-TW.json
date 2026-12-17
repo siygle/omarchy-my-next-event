@@ -45,7 +45,7 @@
   "calendars.clientIdPlaceholder": "OAuth Client ID",
   "calendars.appPasswordPlaceholder": "應用程式專用密碼（私密儲存 0600）",
   "calendars.clientSecretOptional": "Client Secret（PKCE 可留空）",
-  "calendars.hintIcs": "貼上 Google、Outlook 或 Apple 提供的 HTTPS / webcal ICS 連結。",
+  "calendars.hintIcs": "直接貼上 Google 訂閱/分享連結（?cid=...、embed?src=...、iCal 網址）、Outlook 發佈連結（.ics/.html）或 Apple webcal:// 連結。",
   "calendars.hintIcloud": "輸入 Apple ID 信箱與在 account.apple.com 建立的應用程式專用密碼。",
   "calendars.hintOauth": "儲存來源後，點擊「授權」在瀏覽器完成 OAuth 登入。",
   "calendars.hintLocal": "本機 .ics 檔案絕對路徑（例如由 vdirsyncer 同步）。",

@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT))
 from backend.actions import build_obsidian_uri, execute_action, render_shell_safe_template, validate_url
 from backend.classifier import build_template_vars, classify_event
 from backend.ics_parser import parse_ics_events
-from backend.providers import _ensure_https_url
+from backend.providers import _ensure_https_url, normalize_share_url
 from backend.storage import DEFAULT_CONFIG, load_config, save_config
 
 
@@ -182,8 +182,47 @@ class TestSecurityAndSafety(unittest.TestCase):
 
     def test_remote_ics_enforces_https(self):
         self.assertEqual(_ensure_https_url("webcal://example.com/a.ics"), "https://example.com/a.ics")
+        self.assertEqual(_ensure_https_url("webcals://example.com/a.ics"), "https://example.com/a.ics")
         with self.assertRaises(ValueError):
             _ensure_https_url("http://insecure.example.com/a.ics")
+
+    def test_normalize_google_and_outlook_share_links(self):
+        # Google subscribe link with base64 cid (unpadded)
+        import base64
+        cid_raw = "en.taiwan#holiday@group.v.calendar.google.com"
+        cid_b64 = base64.b64encode(cid_raw.encode("utf-8")).decode("ascii").rstrip("=")
+        url, converted = normalize_share_url(f"https://calendar.google.com/calendar/u/0?cid={cid_b64}")
+        self.assertTrue(converted)
+        self.assertEqual(
+            url,
+            "https://calendar.google.com/calendar/ical/en.taiwan%23holiday%40group.v.calendar.google.com/public/basic.ics",
+        )
+
+        # Google embed/public link with src=
+        url2, converted2 = normalize_share_url(
+            "https://calendar.google.com/calendar/embed?src=c_12345%40group.calendar.google.com&ctz=Asia%2FTaipei"
+        )
+        self.assertTrue(converted2)
+        self.assertEqual(
+            url2,
+            "https://calendar.google.com/calendar/ical/c_12345%40group.calendar.google.com/public/basic.ics",
+        )
+
+        # Google direct private iCal link stays untouched
+        priv = "https://calendar.google.com/calendar/ical/me%40gmail.com/private-deadbeef/basic.ics"
+        url3, converted3 = normalize_share_url(priv)
+        self.assertFalse(converted3)
+        self.assertEqual(url3, priv)
+
+        # Outlook HTML publish link converts to .ics
+        url4, converted4 = normalize_share_url(
+            "https://outlook.live.com/owa/calendar/0000/1111/cid-2222/calendar.html"
+        )
+        self.assertTrue(converted4)
+        self.assertEqual(
+            url4,
+            "https://outlook.live.com/owa/calendar/0000/1111/cid-2222/calendar.ics",
+        )
 
     def test_obsidian_uri_generation_and_dry_run(self):
         ev = {
